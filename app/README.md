@@ -14,9 +14,10 @@ fastapi dev app/main.py
 fastapi run app/main.py
 ```
 
-# How to run the service
+# How to run the FastAPI service
 ```
 sudo systemctl status gas-fastapi
+sudo systemctl restart gas-fastapi
 sudo systemctl enable gas-fastapi
 sudo systemctl start gas-fastapi
 sudo systemctl stop gas-fastapi

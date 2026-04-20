@@ -1,20 +1,13 @@
-# from fastapi import FastAPI
-
-# app = FastAPI()
-
-
-# @app.get("/")
-# async def root():
-#     return {"message": "Hello World"}
-
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 import redis
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, date
+from datetime import time as dt_time
 import time
+from pydantic import BaseModel
 
 # redis documents
 measurements_set = "measurements"
@@ -118,6 +111,60 @@ def get_measurements_since_last_refill(r, latest_refill, latest_measurement) -> 
     return measurements
 
 
+def calculate_avg_consumption_between_dates(r, start_date: date, end_date:date) -> str:
+    # Validate input dates ---
+    if (end_date <= start_date):
+        return "end_date must be newer than start date"
+
+    refill_keys = r.zrevrange(refills_set, 0, -1)
+
+    prev_refill_date = None
+    next_refill_date = None
+
+    for refill_key in refill_keys:
+        refill = r.json().get(refill_key)
+        refill_ts = refill['time']
+        refill_date = date.fromtimestamp(refill_ts)
+
+        if prev_refill_date == None and start_date > refill_date:
+            prev_refill_date = refill_date
+
+        if start_date < refill_date:
+            next_refill_date = refill_date
+
+    if (prev_refill_date == None):
+        error_msg = f"There is no data before {next_refill_date}. Please select different dates."
+        return error_msg
+    
+    if next_refill_date == None:
+        next_refill_date = date.today()
+    
+    if end_date < prev_refill_date or end_date > next_refill_date:
+        error_msg = f"The start and end dates are not in the same refill timespan. Please select different dates. refill_one: [{prev_refill_date}], refill_two: [{next_refill_date}]"
+        return error_msg
+    # Dates validated ---
+
+    # start date measurement
+    start_of_the_day = datetime.combine(start_date, dt_time.min).timestamp()
+    end_of_the_day = datetime.combine(start_date, dt_time.max).timestamp()
+    measurement_keys = r.zrevrangebyscore(measurements_set, end_of_the_day, start_of_the_day)
+    first_measurement_of_the_day = r.json().get(measurement_keys[-1])
+    start_liters = first_measurement_of_the_day['liters']
+
+    # end date measurement
+    start_of_the_day = datetime.combine(end_date, dt_time.min).timestamp()
+    end_of_the_day = datetime.combine(end_date, dt_time.max).timestamp()
+    measurement_keys = r.zrevrangebyscore(measurements_set, end_of_the_day, start_of_the_day)
+    last_measurement_of_the_day = r.json().get(measurement_keys[0])
+    end_liters = last_measurement_of_the_day['liters']
+
+    delta = end_date - start_date
+    days_difference = delta.days
+    litters_dif = start_liters - end_liters
+    result = litters_dif / days_difference
+    return f"{result:.2f}"
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     r = redis.Redis(host='localhost', port='6379', decode_responses=True)
@@ -144,3 +191,21 @@ def home(request: Request):
             "values": values
         }
     )
+
+
+class DateRange(BaseModel):
+    start: str
+    end: str
+
+
+@app.post("/consumption_between_dates", response_class=JSONResponse)
+def home2(data: DateRange):
+    r = redis.Redis(host='localhost', port='6379', decode_responses=True)
+    start_date = date.fromisoformat(data.start)
+    end_date = date.fromisoformat(data.end)
+    daily_consumption = calculate_avg_consumption_between_dates(r, start_date, end_date)
+    r.close()
+
+    return JSONResponse(content={
+        "daily_consumption": daily_consumption,
+    });

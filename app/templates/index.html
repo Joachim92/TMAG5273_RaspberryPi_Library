@@ -57,7 +57,59 @@
       <canvas id="gasChart" height="120"></canvas>
     </div>
 
+    <!-- Manual -->
+     <div lass="bg-white rounded-xl shadow p-6">
+      <label for="start">start:</label>
+      <input type="date" id="start" name="measurement-start">
+
+      <label for="end">end:</label>
+      <input type="date" id="end" name="measurement-end">
+
+      <p class="text-base sm:text-3xl text-gray-500">Consumption Rate Between Dates</p>
+      <p id="avg_cons" class="text-3xl sm:text-4xl font-bold text-blue-600 inline">0</p>
+      <p class="text-3xl sm:text-4xl font-bold text-blue-600 inline">L / day</p>
+     </div>
+
   </div>
+
+  <script>
+    const startDatePicker = document.getElementById('start');
+    const endDatePicker = document.getElementById('end');
+
+    startDatePicker.addEventListener('change', function(event) {
+      calculate();
+    });
+
+    endDatePicker.addEventListener('change', function(event) {
+      calculate();
+    });
+
+    async function calculate() {
+      start_date = startDatePicker.value;
+      end_date = endDatePicker.value;
+
+      if (start_date && end_date) {
+        current_url = window.location.href;
+        api_uri = "consumption_between_dates"
+        endpoint = current_url + api_uri
+
+        fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                start: start_date,
+                end: end_date
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("avg_cons").textContent = data.daily_consumption;
+        });
+      }
+    }
+  </script>
 
   <script type="application/json" id="gas-labels">
     {{ labels | tojson }}

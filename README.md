@@ -130,11 +130,12 @@ measurements [
     }
 ]
 
-# How to run the service
+# How to run the GAS MEASUREMENT service (This is NOT the Web-UI)
 ```
 sudo systemctl status gas-measurement
 sudo systemctl enable gas-measurement
 sudo systemctl start gas-measurement
 sudo systemctl stop gas-measurement
+sudo systemctl restart gas-measurement
 sudo systemctl disable gas-measurement
 ```
