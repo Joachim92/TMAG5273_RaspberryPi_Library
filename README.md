@@ -1,6 +1,6 @@
 # TMAG5273 RaspberryPi Library
 
-This is a python library for the Texas Instruments TMAG5273 low-power linear 3D Hall-effect sensor with I2C interface.
+This Raspberry Pi library reads the Texas Instruments TMAG5273 low-power linear 3D Hall-effect sensor over I2C. The Rust crate supports basic XYZ and temperature readings and XY angle calculations.
 
 This is based on the [SparkFun TMAG5273 Arduino Library](https://github.com/sparkfun/SparkFun_TMAG5273_Arduino_Library).
 
@@ -18,8 +18,19 @@ This is based on the [SparkFun TMAG5273 Arduino Library](https://github.com/spar
 ## Ensure i2c is enabled and working
 ```
 sudo apt-get install i2c-tools
-sudo i2cdetect -y 1 // The output should be a matrix of values
+sudo i2cdetect -y 1
 ```
+
+## Run the Rust examples
+
+On Raspberry Pi OS, enable I2C and use a current stable Rust toolchain with Cargo. The examples use `/dev/i2c-1` and the SparkFun board's default address, `0x22`. Run them from the repository root with a user that can access the I2C device.
+
+```sh
+cargo run --locked --example basic_readings
+cargo run --locked --example angle_calculations
+```
+
+`basic_readings` prints XYZ magnetic field in mT and temperature in °C every 300 ms. `angle_calculations` prints the sensor's XY angle in degrees every second using XYX sampling and 32× averaging. Press Ctrl-C to place the sensor in standby before exiting. Use one example at a time because each configures the sensor on startup.
 
 ## Setup Python project
 From the main folder path execcute the following commands.

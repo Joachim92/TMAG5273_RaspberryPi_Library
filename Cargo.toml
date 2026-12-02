@@ -1,0 +1,10 @@
+[package]
+name = "tmag5273"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rppal = "0.22.1"
+
+[dev-dependencies]
+ctrlc = "3.4"
